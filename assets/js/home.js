@@ -278,13 +278,13 @@
       card.dataset.status = sev;
       // The mask itself takes the colour: each card carries a render in every severity colour, and in 3D the model
       // changes. A choice the reader makes, and the stages wrapping round from confirmed back to suspicious, break the
-      // old mask into dust that falls and rises as the new one (dust.js); the steps up just shift colour.
+      // old mask into its particles, which fall and rise as the new one (mask3d.js); the steps up just shift colour.
       $$('[data-tint]', card).forEach((img) => img.classList.toggle('is-on', img.dataset.tint === sev));
       const before = shown;
       shown = sev;
       if (sev !== before) {
         const m3 = window.SentinelMask3D && window.SentinelMask3D.get($('.plate__art', card));
-        if (window.SentinelDust && (how === 'user' || (before === 'red' && sev === 'yellow'))) window.SentinelDust.play(card, sev);
+        if (m3 && (how === 'user' || (before === 'red' && sev === 'yellow'))) m3.scatter(sev);
         else if (m3) m3.blend(sev, 900);
       }
 
@@ -325,8 +325,9 @@
       cycle.textContent = 'Pause stages';
       cycle.setAttribute('aria-label', `Pause ${name} severity stages`);
       timer = setInterval(() => {
-        // Never in the middle of the dust.
-        if (card.classList.contains('is-dust')) return;
+        // Never in the middle of a change of colour.
+        const m3 = window.SentinelMask3D && window.SentinelMask3D.get($('.plate__art', card));
+        if (m3 && m3.busy()) return;
         const at = buttons.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
         choose(buttons[(at + 1) % buttons.length], false, 'auto');
       }, 4400);
@@ -633,64 +634,38 @@
     row.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
   });
 
-  /* ======================================================= the colours: a product flip */
+  /* ======================================================= the colours: a falling mask */
 
-  // The plate turns half a turn at each colour change as the pinned section scrolls (yellow, orange, red), caught up
-  // to the scroll by a damped glide, so it has weight and can be reversed mid-turn. It is drawn only while it is
-  // still catching up: no loop at rest, none off screen (scroll events stop there), none in a hidden tab.
+  // The pinned colours section: a real 3D mask (mask3d.js, data-fall) falls down the screen as the page scrolls and
+  // turns on several axes, changing colour half way round at each reading. This only tells it how far through the
+  // section the page is (mask3d.js glides to it: drawn while catching up, never at rest or off screen) and keeps the
+  // words, and the pictures that stand in without WebGL, on the same reading.
   const flip = $('[data-flip]');
   if (flip) {
-    const plate = $('.flip__plate', flip);
-    const floor = $('.flip__floor', flip);
-    const front = $$('.flip__face--a img', flip);
+    const stage = $('.flip__stage', flip);
+    const front = $$('img', stage);
     const items = $$('.flip__item', flip);
-    // The body between the two faces: 21 slices of the mask's own outline (home.css .flip__slice), made here, not in the page.
-    for (let k = -10; k <= 10; k++) plate.insertBefore(Object.assign(document.createElement('i'), { className: 'flip__slice' }), $('.flip__face--b', flip)).style.setProperty('--k', k);
-    const EDGE = 0.07;   // how much of the scroll one turn takes, either side of its colour change
-    const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
-    let aim = 0;
-    let deg = 0;
     let at = -1;
-    let last = 0;
-    let raf = 0;
-    const show = () => {
-      const level = deg < 90 ? 0 : deg < 270 ? 1 : 2;
+    const pick = () => {
+      const r = flip.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+      const level = p < 1 / 3 ? 0 : p < 2 / 3 ? 1 : 2;
       if (level !== at) {
         at = level;
         flip.dataset.on = String(level);
         items.forEach((li, i) => li.classList.toggle('is-on', i === level));
-        front.forEach((img, i) => img.classList.toggle('is-on', i === (level === 2 ? 1 : 0)));
+        front.forEach((img, i) => img.classList.toggle('is-on', i === level));
       }
       flip.classList.toggle('is-calm', reduced());
-      if (reduced()) return;
-      const edge = Math.abs(Math.cos(deg * Math.PI / 180));
-      plate.style.transform = `rotateX(-5deg) scale(${(1.04 - 0.04 * edge).toFixed(3)}) rotateY(${deg.toFixed(2)}deg)`;
-      floor.style.transform = `scaleX(${(0.55 + 0.45 * edge).toFixed(3)})`;
-    };
-    const tick = (now) => {
-      raf = 0;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      deg += (aim - deg) * (1 - Math.exp(-dt * 7));
-      if (Math.abs(aim - deg) < 0.05) deg = aim;
-      show();
-      if (deg !== aim) raf = requestAnimationFrame(tick);
-    };
-    const pick = () => {
-      const r = flip.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
-      aim = 180 * smooth((p - (1 / 3 - EDGE)) / (2 * EDGE)) + 180 * smooth((p - (2 / 3 - EDGE)) / (2 * EDGE));
-      if (reduced()) deg = aim;
-      if (deg === aim) show();
-      else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+      const m = window.SentinelMask3D && window.SentinelMask3D.get(stage);
+      if (m) m.fall(p);
     };
     let queued = false;
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; pick(); }); } }, { passive: true });
     addEventListener('resize', pick);
+    document.addEventListener('sentinel:motion', pick);
+    stage.addEventListener('mask3d:ready', pick);
     pick();
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    deg = aim;   // a page opened part way down starts there, not at yellow
-    show();
   }
 
   /* ============================================== the hero: unmask and dots */
