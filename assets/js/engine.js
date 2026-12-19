@@ -1422,12 +1422,13 @@ const RULES = {
     { kind: 'investment',    categories: ['investment_scam'], kits: /invest|trading|forex/i },
     { kind: 'romance',       categories: ['romance_scam'] },
     { kind: 'phishing',      checks: ['P02', 'P03', 'P04', 'P05', 'P20', 'P22', 'U30', 'U25', 'U37', 'U41', 'U43', 'U44', 'U46', 'U47', 'U49', 'U50', 'U51', 'U52', 'U53', 'X03'], categories: ['phishing'], kits: /login|sign.?in|verify|account|password|credential/i },
-    { kind: 'impersonation', checks: ['U22', 'U23', 'U24', 'U40', 'P01', 'P21', 'C01', 'C02', 'C05'], categories: ['impersonation'] },
+    { kind: 'impersonation', checks: ['U22', 'U23', 'U24', 'U40', 'U59', 'U60', 'U62', 'P01', 'P21', 'C01', 'C02', 'C05'], categories: ['impersonation'] },
+    { kind: 'phishing',      checks: ['U61', 'U64'] },
     { kind: 'address',       checks: ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'U07', 'U10', 'U12', 'U13', 'U18', 'U19', 'U20', 'U29', 'U38', 'U42', 'R01', 'R02', 'R08', 'R09', 'R10'] }
   ],
   virus: [
     { kind: 'sample',        checks: ['K03'], categories: ['virus', 'malware_download', 'trojan'] },
-    { kind: 'disguised',     checks: ['U15'] },
+    { kind: 'disguised',     checks: ['U15', 'U63'] },
     { kind: 'macro',         checks: ['U16'] },
     { kind: 'archive',       checks: ['U17'] },
     { kind: 'program',       checks: ['U14', 'P15', 'P16', 'R13'] }
@@ -1471,12 +1472,12 @@ function classify({ checks = [], know = {}, comparison = {}, threats = {} }) {
 }
 
 /**
- * Kind for a scanned file, from the file scanner's own checks (F01-F14 in
+ * Kind for a scanned file, from the file scanner's own checks (F01-F16 in
  * filescan.js). Most specific evidence first.
  */
 const FILE_KINDS = {
-  virus: [['F01', 'sample'], ['F02', 'sample'], ['F05', 'disguised'], ['F03', 'disguised'], ['F11', 'archive'], ['F04', 'program']],
-  malware: [['F07', 'stealer'], ['F09', 'macro'], ['F08', 'drop'], ['F13', 'drop'], ['F14', 'hidden'], ['F10', 'hidden'], ['F06', 'hidden'], ['F12', 'hidden']]
+  virus: [['F01', 'sample'], ['F02', 'sample'], ['F05', 'disguised'], ['F03', 'disguised'], ['F15', 'archive'], ['F11', 'archive'], ['F04', 'program']],
+  malware: [['F07', 'stealer'], ['F09', 'macro'], ['F08', 'drop'], ['F13', 'drop'], ['F14', 'hidden'], ['F10', 'hidden'], ['F16', 'hidden'], ['F06', 'hidden'], ['F12', 'hidden']]
 };
 
 function classifyFile(report, threats) {
@@ -1495,6 +1496,155 @@ const describe = (id) => (id && KINDS[id]) ? { kind: id, kindLabel: KINDS[id].la
 module.exports = { KINDS, classify, classifyFile, describe };
 
 },
+'./link-checks': function (module, exports, require, __dirname) {
+'use strict';
+// Address-only rules shared by the full scanner and the browser extension.
+// The extension can inspect private query strings and fragments before they
+// are removed. Only the generic reason and rule ID leave this module.
+const L = require('./lists');
+const { analyze, brandInfo, isUserContent, isWellKnown, popularSites } = require('./url');
+const fail = (points, detail) => ({ status: 'fail', points, detail });
+const pass = (detail) => ({ status: 'pass', points: 0, detail });
+
+// Never follow a supplied destination. Decode at most two layers and inspect only
+// explicit hand-off fields. Tolerate partly escaped links copied out of an email.
+function decoded(s) {
+  try { return decodeURIComponent(s); } catch { return s; }
+}
+const HANDOFF = /^(?:url|u|redirect|redirect_uri|next|target|dest|destination|goto|continue|r|return_url)$/i;
+function forwarded(p) {
+  if (!p.query || !/[?&](?:url|u|redirect(?:_uri)?|next|target|dest(?:ination)?|goto|continue|r|return_url)=/i.test(p.query)) return [];
+  const out = [];
+  for (const [key, value] of new URL(p.url).searchParams) {
+    if (!HANDOFF.test(key)) continue;
+    const link = /^https?%3a/i.test(value) ? decoded(value) : value;
+    const dest = /^https?:\/\//i.test(link) && analyze(link);
+    if (dest && dest.registrable !== p.registrable) out.push(dest);
+    if (out.length === 4) break;
+  }
+  return out;
+}
+
+// A branded route and a name claiming the same service are two different signals.
+// A country suffix alone, a fan page, or another site's ordinary profile is insufficient.
+const SERVICE_ROUTES = {
+  roblox: /^\/(?:users\/\d{3,}\/profile|(?:games|groups|communities)\/\d{3,}(?:\/[^/]*)?|share\/links)(?:\/|$)/i,
+  steam: /^\/(?:tradeoffer\/new|profiles\/\d{15,}|openid\/login)(?:\/|$)/i,
+  steamcommunity: /^\/(?:tradeoffer\/new|profiles\/\d{15,}|openid\/login)(?:\/|$)/i,
+  discord: /^\/(?:oauth2\/authorize|channels\/\d{15,}|invite\/[a-z0-9_-]{5,})(?:\/|$)/i,
+  paypal: /^\/(?:signin\/challenge|myaccount\/(?:transfer|security)|webapps\/auth)(?:\/|$)/i,
+  microsoft: /^\/(?:common|organizations|consumers)\/oauth2\/(?:v2\.0\/)?authorize(?:\/|$)/i
+};
+const RUNNABLE_NAME = /\.(exe|msi|scr|com|bat|cmd|ps1|vbs|vbe|wsf|js|jse|hta|lnk|pif|apk|jar)$/i;
+
+// A page ABOUT a company (nerdwallet.com/reviews/banking/chase-bank, trustpilot.com/review/www.chase.com,
+// reddit.com/r/Chase/...): reviews, news, forums and listings name brands in their paths because that is their
+// subject. It says nothing about the page pretending to be the brand.
+const aboutPage = (p) => /\/(reviews?|news|articles?|story|blog|wiki|compare|comparisons?|guides?|how-to|learn|course|docs|advisor|terms|questions|comments|biz|company|companies|cmp|plugins|apps|integrations|package|tagged|topics?|r|20\d\d)\//i.test(p.path)
+  // An article's slug: four words or more joined by hyphens ("how-to-delete-your-paypal-account"). Not an address
+  // spelled out with hyphens ("roblox-com-users-...-profile"), which is a costume.
+  || p.path.split('/').some((s) => { const w = s.toLowerCase().split('-'); return !w.some((x) => /^(www|com|net|org)$/.test(x)) && w.filter((x) => /^[a-z]+$/.test(x)).length >= 4; });
+const LINK_CHECKS = [
+  { id: 'U59', group: 'Impersonation', threat: 'scam', title: 'Account and invite links use the service’s own address',
+    run: ({ p, brand }) => {
+      if (brand.owner || !Object.hasOwn(SERVICE_ROUTES, p.sld)) return pass('No copied service address');
+      const b = L.PROTECTED_BRANDS.find((entry) => entry.token === p.sld);
+      if (!b) return pass('No copied service address');
+      return SERVICE_ROUTES[b.token].test(decoded(p.path))
+        ? fail(48, `Copies a ${b.token} link on a different site from ${b.domains[0]}`)
+        : pass('No service-specific account or invite path');
+    } },
+
+  { id: 'U60', group: 'Impersonation', threat: 'scam', title: 'Account verification fields belong to the named company',
+    run: ({ p, brand, knowledge }) => {
+      if (!p.query || brand.owner || knowledge.wellKnown || aboutPage(p)) return pass('No unrelated account check');
+      // Only a single field *name* claiming all three things counts. OAuth providers,
+      // analytics tags, unrelated field values and recipients are never printed.
+      for (const key of new URL(p.url).searchParams.keys()) {
+        if (key.length > 100) continue;
+        const words = key.toLowerCase().split(/[^a-z0-9]+/);
+        if (!words.some((w) => /^(?:secure|verify|validate|recover|unlock|confirm|restore|suspended)$/.test(w))
+          || !words.some((w) => /^(?:account|identity|signin|login|password|profile|billing|mailbox)$/.test(w))) continue;
+        const b = L.PROTECTED_BRANDS.find((b) => b.token.length >= 4 && words.includes(b.token));
+        if (b) return fail(40, `An account check names ${b.token} away from ${b.domains[0]}`);
+      }
+      return pass('No borrowed account verification field');
+    } },
+
+  { id: 'U61', group: 'Address', threat: 'scam', title: 'No numbered account portal on an insecure business site',
+    run: ({ p, brand, knowledge }) => {
+      if (brand.owner || knowledge.wellKnown || p.scheme !== 'http' || p.hosting || p.path !== '/'
+        || p.subdomains.length !== 1 || !/^(?:member|partner|account|id|invite|admin)\d{2,8}$/.test(p.subdomains[0])) return pass('No numbered account portal');
+      const name = p.sld.replace(/-/g, '');
+      const words = name.match(/agency|business|partner|network|support|verification|security|manager|advertiser/g) || [];
+      return new Set(words).size >= 2 && /agency|business|advertiser/.test(name)
+        ? fail(30, 'An unencrypted link uses a numbered account on a site named like a business support service')
+        : pass('No business support lure');
+    } },
+
+  { id: 'U62', group: 'Redirects', threat: 'scam', title: 'A forwarded sign-in leads to the company it names',
+    run: ({ p }) => {
+      for (const dest of forwarded(p)) {
+        if (!/(?:^|[./_-])(?:login|logon|signin|sign-in|verify|password|unlock|recover|account)(?:[./_-]|$)/i.test(dest.host + dest.path)) continue;
+        const brand = brandInfo(dest);
+        const b = brand.lookalike || brand.inDomain || brand.inSubdomain;
+        const tokens = dest.host.split(/[.-]/);
+        if (!brand.owner && b && !b.initials && (brand.lookalike || (tokens.includes(b.token)
+          && tokens.some((w) => /^(?:account|login|signin|secure|verify|password)$/.test(w))))) {
+          return fail(30, `The forwarded account page resembles ${b.domains[0]} on a different site`);
+        }
+      }
+      return pass('No forwarded sign-in imitation');
+    } },
+
+  { id: 'U63', group: 'Downloads', threat: 'virus', title: 'The download name makes the file type clear',
+    run: ({ p }) => {
+      const names = [p.file];
+      if (p.query) for (const [key, value] of new URL(p.url).searchParams) {
+        if (/^(?:filename|file_name|download|attachment|file)$/i.test(key)) names.push(value.split(/[\\/]/).pop());
+      }
+      for (const [index, name] of names.entries()) {
+        if (!RUNNABLE_NAME.test(name)) continue;
+        if (/[\u202a-\u202e\u2066-\u2069]/.test(name)) return fail(46, 'The program name contains hidden characters that change its reading order');
+        // U15 already counts a double ending in the path.
+        if (index && L.DOC_EXT.has(name.toLowerCase().split('.').at(-2))) return fail(44, 'The suggested filename hides a program behind a document or picture ending');
+      }
+      return pass('No disguised download name');
+    } },
+
+  { id: 'U64', group: 'Wording', threat: 'scam', title: 'A shared sign-in page does not carry a hidden recipient',
+    run: ({ p, knowledge }) => {
+      if (!knowledge.userContent || !p.url.includes('#') || aboutPage(p)
+        || !/(?:^|[./_-])(?:sign-?in|log-?in|verify|unlock|reauth|password|webmail|re-?activate)(?:[./_-]|$)/i.test(decoded(p.path))) return pass('No targeted sign-in on a shared page');
+      const fragment = decoded(p.url.slice(p.url.indexOf('#') + 1));
+      return /^(?:(?:email|login|user|account)=)?[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i.test(fragment)
+        ? fail(40, 'A sign-in page on shared hosting has a recipient address tucked into the end of its link')
+        : pass('No recipient in the sign-in link');
+    } }
+];
+
+// A local result can add a caution, never evidence or an automatic block.
+// Keep a single strongest reason. No original address or personal values.
+function linkSignal(address) {
+  const p = analyze(address);
+  if (!p) return null;
+  const userContent = isUserContent(p.host);
+  if (!userContent && L.DEFAULT_ALLOWLIST.some((h) => p.host === h || p.registrable === h)) return null;
+  const knowledge = { userContent, wellKnown: isWellKnown(p, popularSites()) };
+  const ctx = { p, knowledge, brand: brandInfo(p) };
+  let best = null;
+  for (const rule of LINK_CHECKS) {
+    const result = rule.run(ctx);
+    if (result.status === 'fail' && (!best || result.points > best.points)) {
+      best = { id: rule.id, threat: rule.threat, points: result.points, text: result.detail };
+    }
+  }
+  return best;
+}
+
+module.exports = { LINK_CHECKS, aboutPage, forwarded, linkSignal };
+
+},
 './checklist': function (module, exports, require, __dirname) {
 'use strict';
 /**
@@ -1511,6 +1661,7 @@ module.exports = { KINDS, classify, classifyFile, describe };
 const L = require('./lists');
 const config = require('../../config');
 const { analyze, entropy, hostWords, levenshtein, isRealWords, isUserContent, decodeLabel, scriptsOf, shownVersusReal } = require('./url');
+const { LINK_CHECKS, aboutPage, forwarded } = require('./link-checks');
 // Words that make an address look trustworthy, long enough that one letter off is never an ordinary word (U54).
 const TRUST_WORDS = ['support', 'account', 'security', 'service', 'billing', 'customer', 'recovery', 'password', 'verification', 'helpdesk'];
 
@@ -1555,13 +1706,6 @@ const CREDENTIAL_WORDS = ['verify', 'verification', 'validate', 'secure', 'secur
 const DEV_WORDS = new Set(['docs', 'document', 'documents', 'auth']);
 const PLATFORM_WORDS = new Set(['docs', 'document', 'documents', 'drive', 'file', 'forms', 'sites', 'view', 'edit']);
 const authorWords = (p, words) => (L.PATH_HOSTING.includes(p.host) ? new Set([...words].filter((w) => !PLATFORM_WORDS.has(w))) : words);
-// A page ABOUT a company (nerdwallet.com/reviews/banking/chase-bank, trustpilot.com/review/www.chase.com,
-// reddit.com/r/Chase/...): reviews, news, forums and listings name brands in their paths because that is their
-// subject. It says nothing about the page pretending to be the brand.
-const aboutPage = (p) => /\/(reviews?|news|articles?|story|blog|wiki|compare|comparisons?|guides?|how-to|learn|course|docs|advisor|terms|questions|comments|biz|company|companies|cmp|plugins|apps|integrations|package|tagged|topics?|r|20\d\d)\//i.test(p.path)
-  // An article's slug: four words or more joined by hyphens ("how-to-delete-your-paypal-account"). Not an address
-  // spelled out with hyphens ("roblox-com-users-...-profile"), which is a costume.
-  || p.path.split('/').some((s) => { const w = s.toLowerCase().split('-'); return !w.some((x) => /^(www|com|net|org)$/.test(x)) && w.filter((x) => /^[a-z]+$/.test(x)).length >= 4; });
 const MONEY_WORDS = ['free', 'gift', 'giftcard', 'giveaway', 'bonus', 'prize', 'winner', 'reward', 'claim', 'refund', 'cashback', 'lottery', 'survey', 'loyalty', 'win', 'robux', 'vbucks'];
 const CRYPTO_WORDS = ['btc', 'eth', 'bitcoin', 'ethereum', 'crypto', 'giveaway', 'airdrop', 'presale', 'wallet', 'walletconnect', 'restore', 'seed', 'staking', 'doubler', 'elon', 'dapp', 'defi', 'sync', 'rectify', 'mint', 'nft', 'swap', 'bridge', 'kyc', 'ledger', 'trezor', 'metamask', 'phantom'];
 const SHOP_WORDS = ['outlet', 'clearance', 'liquidation', 'closingdown', 'sale', 'off', 'discount', 'cheap', 'wholesale'];
@@ -1741,10 +1885,8 @@ const URL_CHECKS = [
 
   { id: 'U19', group: 'Address', threat: 'scam', title: 'Does not bounce you to another site through a parameter',
     run: ({ p }) => {
-      const m = /[?&](url|u|redirect|redirect_uri|next|target|dest|destination|goto|continue|r)=((https?%3A|https?:)[^&]+)/i.exec(p.query);
-      if (!m) return pass('No redirect parameter');
-      const target = analyze(decodeURIComponent(m[2]));
-      return target && target.registrable !== p.registrable ? warn(14, `Forwards to ${target.host}`) : pass('Redirects stay on the same site');
+      const target = forwarded(p)[0];
+      return target ? warn(14, `Forwards to ${target.host}`) : pass('No off-site hand-off found');
     } },
 
   { id: 'U20', group: 'Hosting', threat: 'scam', title: 'Not a free hosting or site-builder subdomain',
@@ -1826,7 +1968,7 @@ const URL_CHECKS = [
       // country far more often than not, and its domain list can never name them all. Not on the endings handed
       // out free or in bulk (.tk, .ml, .cc and the rest of RISKY_TLDS), where nobody checks who registers a name.
       const cc = p.suffix.split('.').pop();
-      if (p.sld.toLowerCase() === token && /^[a-z]{2}$/.test(cc) && !L.RISKY_TLDS[cc]) return pass(`${p.registrable} is ${token}'s own name on a country ending`);
+      if (p.sld.toLowerCase() === token && /^[a-z]{2}$/.test(cc) && !L.RISKY_TLDS[cc]) return pass('A matching name on a country ending alone does not establish impersonation');
       if (initialsOnly(brand.inDomain, p)) return pass(`"${token}" is also other organisations' initials, and nothing here leans on the brand`);
       // A brand joined to one ordinary word that asks nothing of you ("zoominfo", "chasecenter", the arena) is a name
       // of its own, the way people read it. A small note, which only counts next to other signs. Joined to a bait
@@ -2298,6 +2440,8 @@ const KNOWLEDGE_CHECKS = [
       const LURE = /(^|[/._-])(admin|login|log-in|signin|sign-in|verify|verification|webmail|mail|owa|tax|refund|invoice|payment|pay|billing|bank|secure|account|update|wallet|docs?|share|office|outlook)([/._-]|$)/;
       return LURE.test(rest) ? fail(34, `A "${rest.split('/')[0] || rest}" page inside the hosting account "~${m[1]}": the account is almost certainly hijacked`) : warn(8, "Served from a hosting account's home folder");
     } },
+
+  ...LINK_CHECKS,
 
   { id: 'X01', group: 'Impersonation', threat: 'scam', title: 'Its search result does not claim a brand its name only resembles',
     run: ({ brand, hint }) => {
