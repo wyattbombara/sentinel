@@ -23,6 +23,9 @@ document.documentElement.classList.add('js');
   } catch (e) { /* storage blocked: gold, as the system has it */ }
 })();
 
+/* The confirm-email reminder, put away on this device (app.js, BAR_AWAY): not drawn, not even for a moment. */
+(function () { try { if (localStorage.getItem('sentinel:confirm-away')) document.documentElement.dataset.confirm = 'away'; } catch (e) { /* storage blocked: it shows */ } })();
+
 /* The hour's word for the Overview's greeting (app.html, home-top), so the server's first view greets correctly before app.js runs. */
 (function () { var h = new Date().getHours(); document.documentElement.dataset.part = h < 5 ? 'late' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'; })();
 
@@ -138,7 +141,7 @@ document.documentElement.classList.add('js');
       root.dataset.scanEffect = effect;
       if (!first) document.dispatchEvent(new CustomEvent('sentinel:motion', { detail: level }));
       // Turned Off while the page is open: everything already moving lands where it ends, at once: what scripts set
-      // moving (anime.js, a panel's spring) and a transition under way (a 3D mask's 900 ms fade in), which keeps its
+      // moving (a panel's spring) and a transition under way (a 3D mask's 900 ms fade in), which keeps its
       // own timing whatever the stylesheet says next. The stylesheet's Off rules end the CSS animations themselves.
       if (!first && level === 'off' && document.getAnimations) {
         document.getAnimations().forEach(function (a) {
@@ -152,7 +155,7 @@ document.documentElement.classList.add('js');
   }
 
   var NOTES = {
-    full: 'Masks turn, panels spring open and backgrounds drift.',
+    full: 'Masks follow your pointer, panels ease open and the website\'s backgrounds drift.',
     calm: 'Panels still open and answers still fade in. Nothing drifts, turns or loops by itself.',
     off: 'Nothing moves. Pages and answers appear at once.',
     locked: 'Your computer asks for less motion, so Sentinel follows.'
@@ -223,14 +226,61 @@ document.documentElement.classList.add('js');
   // The system setting changed, or another tab chose: this page follows at once.
   if (sys && sys.addEventListener) sys.addEventListener('change', apply);
   addEventListener('storage', function (ev) { if (ev.key === 'sentinel:motion' || ev.key === 'sentinel:scan-effect') apply(); });
-  // A page arriving by a link stays pressable while it is uncovered (sentinel.css, html.vt-arrive).
-  addEventListener('pagereveal', function (ev) {
-    if (!ev.viewTransition || root.dataset.motion === 'off') return;
-    var over = function () { root.classList.remove('vt-arrive'); };
-    root.classList.add('vt-arrive');
-    ev.viewTransition.finished.then(over, over);
-  });
   window.SentinelMotionLevel = { get: get, set: set, scanEffect: scanEffect, setScanEffect: setScanEffect, system: system, control: control, glide: glide };
+})();
+
+/*
+ * A new look opening over the page: the theme buttons and coins (look-site.js, look-app.js: look-vt) and the home page's
+ * colours (accent.js: vt-pick, vt-gold), each drawn by its class in the stylesheets. Not there in a browser without view
+ * transitions: the caller then simply draws. Returns the browser's ViewTransition. A change started while another opens
+ * finishes that one at once, and only the last clears up.
+ *
+ * While the page is in a view transition the browser gives every press to <html>, whatever lies under the pointer and
+ * whatever the pictures' pointer-events, so a press in that time was lost. So a press finishes the change at once, and its
+ * click is handed to what was pressed. A page arriving by a link is left out of its own transition instead (sentinel.css,
+ * html.vt-arrive) and takes every press itself, unless it comes back scrolled far down: Chrome 159 then does not draw what is
+ * fixed, the bar and the stars, on a page left out (at 3000 px it did, at 6000 px not: run 51218851332).
+ */
+(function () {
+  if (!document.startViewTransition) return;
+  var root = document.documentElement, now = null, down = null;
+  window.SentinelOpen = function (kind, draw) {
+    root.classList.remove('look-vt', 'vt-pick', 'vt-gold');
+    root.classList.add(kind);
+    var vt = now = document.startViewTransition(draw);
+    var over = function () { if (now === vt) { now = null; root.classList.remove(kind); } };
+    vt.finished.then(over, over);
+    return vt;
+  };
+  addEventListener('pagereveal', function (ev) {
+    var vt = ev.viewTransition;
+    if (!vt || root.dataset.motion === 'off') return;
+    if (scrollY > 2000) now = vt; else root.classList.add('vt-arrive');
+    var over = function () { root.classList.remove('vt-arrive'); if (now === vt) now = null; };
+    vt.finished.then(over, over);
+  });
+  var under = function (e) { return document.elementFromPoint(e.clientX, e.clientY); };
+  addEventListener('pointerdown', function (e) {
+    down = null;
+    if (!now || e.target !== root || e.button) return;
+    now.skipTransition();
+    down = under(e);
+  }, true);
+  addEventListener('click', function (e) {
+    var on = down;
+    down = null;
+    if (!e.isTrusted || e.target !== root || !(on || now)) return;
+    if (now) now.skipTransition();
+    // As the browser does it: the click belongs to the nearest element that holds both where it went down and where it came up.
+    var up = under(e);
+    for (on = on || up; on && !on.contains(up);) on = on.parentElement;
+    if (!on || on === root) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    var field = on.closest('a[href], button, input, select, textarea, [tabindex]');
+    if (field) field.focus({ preventScroll: true });
+    on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey }));
+  }, true);
 })();
 
 /*
@@ -389,12 +439,13 @@ if (!('IntersectionObserver' in window)) document.documentElement.classList.add(
   // Checkboxes are left alone: a consent box is only ever ticked by the person, never put back for them.
   const skip = (el) => !el.name || el.type === 'password' || el.type === 'checkbox' || el.type === 'radio' || el.type === 'hidden' || el.type === 'file' || el.autocomplete === 'one-time-code' || el.closest('[data-no-draft]');
   const key = (form) => `sentinel:draft:${location.pathname}:${form.dataset.draft || form.id || 'form'}`;
+  const sent = new Set();   // sent moments ago: not put back into a page opened meanwhile
   const forms = () => document.querySelectorAll('form[data-draft]');
   function restore() {
     for (const form of forms()) {
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(key(form)) || 'null'); } catch { saved = null; }
-      if (!saved) continue;
+      if (!saved || sent.has(key(form))) continue;
       for (const el of form.elements) {
         if (skip(el) || !(el.name in saved)) continue;
         // Only a field still as the page drew it takes the draft back: never one the person has typed in since. A
@@ -407,6 +458,7 @@ if (!('IntersectionObserver' in window)) document.documentElement.classList.add(
   document.addEventListener('input', (ev) => {
     const form = ev.target.closest && ev.target.closest('form[data-draft]');
     if (!form) return;
+    sent.delete(key(form));
     const out = {};
     for (const el of form.elements) if (!skip(el)) out[el.name] = el.type === 'checkbox' ? el.checked : el.value;
     try { sessionStorage.setItem(key(form), JSON.stringify(out)); } catch { /* private window */ }
@@ -414,7 +466,14 @@ if (!('IntersectionObserver' in window)) document.documentElement.classList.add(
   // A form that was sent has nothing left to keep.
   document.addEventListener('submit', (ev) => {
     const form = ev.target.closest && ev.target.closest('form[data-draft]');
-    if (form) setTimeout(() => { if (!form.querySelector('[aria-invalid="true"], .is-invalid')) { try { sessionStorage.removeItem(key(form)); } catch { /* ignore */ } } }, 1500);
+    if (!form) return;
+    // Named now: by the time it is let go the person may be on another page, whose address is not this form's.
+    const k = key(form);
+    sent.add(k);
+    setTimeout(() => {
+      if (!sent.delete(k) || form.querySelector('[aria-invalid="true"], .is-invalid')) return;
+      try { sessionStorage.removeItem(k); } catch { /* ignore */ }
+    }, 1500);
   });
   document.addEventListener('DOMContentLoaded', restore);
   addEventListener('pageshow', (ev) => { if (ev.persisted) restore(); });

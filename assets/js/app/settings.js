@@ -5,7 +5,7 @@
   const { api, esc, $, $$, h, ago, until, bytes, toast, stateBlock, busy, status } = window.UI;
   const {
     Masks, desktop, still, glide, state, ICON, plan, usage, left, uncapped, hours, paintAccount, signOut,
-    desktopError, failed, LATE, skel, keep, simpleView, title, lockedCard, localNote, updateText
+    desktopError, failed, LATE, skel, keep, simpleView, title, lockedCard, resendLink, updateText
   } = window.SentinelApp;
   const { appWhy, liveOf, onWindows, levelRow, seg, ROW, rowHTML, paintRow } = window.SentinelApp.first;
 
@@ -28,16 +28,15 @@
 
     el.innerHTML = `
       ${title('Live protection', 'Sentinel watching in real time: on search results, in your inbox and on every download.')}
-      ${localNote()}
       ${planLocked ? lockedCard({ tag: 'Not in this plan', heading: 'Turn on live protection', body: 'Live scanning is not part of this plan.', actions: '<a class="btn btn--gold" href="/app/plan">See plans</a>' })
-        : needsApp ? lockedCard({ tag: 'Unlocked by the Sentinel app', heading: 'Download Sentinel to switch these on', body: 'Your plan includes live protection. It runs through the Sentinel app on your computer, so it can watch downloads and draw its masks over your browser.', actions: `<a class="btn btn--gold" href="/download">${ICON.download}Download Sentinel</a>` })
+        : needsApp ? lockedCard({ tag: 'Unlocked by the Sentinel app', heading: 'Download Sentinel to switch these on', body: f.liveScanning ? 'Your plan includes live protection. It runs through the Sentinel app on your computer, so it can watch downloads and draw its masks over your browser.' : `The Free plan checks the sites you open for ${us.fastMinutes.limit} minutes a week, through the Sentinel app on a Windows computer. Download protection comes with Pro, Max and Ultimate.`, actions: `<a class="btn btn--gold" href="/download">${ICON.download}Download Sentinel</a>` })
         : ''}
 
       <div class="feature-grid">
         ${feature(Masks.svg('scam'), 'Page warnings', 'While a browser is in front, Sentinel checks the address of the page it shows and warns you before a dangerous one gets your details. No add-on.', st(!lock && liveOn, lock || 'Off'))}
         ${feature(ICON.search, 'Search result masks', `A line of light crosses the page when you search, then a mask appears beside every result. Google, Bing, DuckDuckGo, Brave, Yahoo, Ecosia and more.${f.liveResearch ? ' Every result is researched.' : ''}`, st(!lock && liveOn, lock || 'Off'))}
         ${feature(ICON.mail, 'Email masks', 'Gmail and Outlook on the web: the messages in your inbox list get a green mask or a warning mask before you open them. Sentinel reads only what the list shows (sender, subject, first line) and never opens a message.', f.emailLive && !planLocked ? '<span class="status">Optional add-on</span>' : st(false, 'Pro & up'))}
-        ${feature(ICON.download, 'Download protection', 'Every new file in your Downloads folder is inspected on your computer.', st(!lock && desktop && state.desktopInfo && state.desktopInfo.downloads.active, lock || 'Off'))}
+        ${feature(ICON.download, 'Download protection', 'Every new file in your Downloads folder is inspected on your computer.', st(!lock && f.liveScanning && desktop && state.desktopInfo && state.desktopInfo.downloads.active, f.liveScanning ? lock || 'Off' : 'Pro & up'))}
       </div>
 
       ${!planLocked ? `<div class="panel u-mt">
@@ -395,7 +394,7 @@
           <div class="panel__head"><div><h2>Defense log</h2><p>What arrived, what was scanned, what was stopped.</p></div></div>
           ${ledger.length ? `<ul class="list">${ledger.slice(0, 8).map((e) => `<li>
             <span class="list__icon" style="${e.kind === 'threat' ? 'color:var(--red)' : e.kind === 'suspect' ? 'color:var(--orange)' : e.kind === 'restored' ? 'color:var(--gold-300)' : ''}">${ICON.file}</span>
-            <span class="list__main"><b>${esc(e.name || e.path || '')}</b><span>${ago(e.at)} &middot; ${esc(e.kind === 'threat' ? `${e.label}: ${(e.actions || []).map((a) => a.did).join(', ')}` : e.kind === 'suspect' ? `${e.label}: runs at startup; nothing was changed. Quarantine it if you do not recognise it.` : e.kind === 'restored' ? 'Put back' : e.kind === 'noted' ? `${e.label}: ${e.signedBy ? `signed by ${e.signedBy}, ` : ''}noted, nothing touched` : `Clean (${e.how || 'scanned'})`)}</span></span>
+            <span class="list__main"><b>${esc(e.name || e.path || '')}</b><span>${ago(e.at)} &middot; ${esc(e.kind === 'threat' ? `${e.label}: ${(e.actions || []).map((a) => a.did).join(', ')}` : e.kind === 'suspect' ? `${e.label}: ${e.how === 'started' ? 'you were asked about it when it started' : 'runs at startup'}; nothing was changed.${e.threat === 'startup' ? ` ${e.reason}` : ''} Quarantine it if you do not recognise it.` : e.kind === 'restored' ? 'Put back' : e.kind === 'noted' ? `${e.label}: ${e.signedBy ? `signed by ${e.signedBy}, ` : ''}noted, nothing touched` : `Clean (${e.how || 'scanned'})`)}</span>${e.kind === 'threat' && !e.restored && (e.actions || []).some((a) => a.did === 'ended process' || e.threat === 'ransomware') ? `<span>It was running. <a href="/app/recover?happened=${e.threat === 'ransomware' ? 'locked' : 'virus'}">What to do now</a></span>` : ''}</span>
             ${e.kind === 'threat' && !e.restored && (e.quarantined || (e.actions || []).some((a) => a.undo)) ? `<button class="btn btn--sm" data-restore="${esc(e.id)}">Put back</button>` : ''}
             ${e.kind === 'suspect' ? `<button class="btn btn--sm" data-suspect="${esc(e.id)}">Quarantine</button>` : ''}
           </li>`).join('')}</ul>` : stateBlock('waiting', 'Nothing yet. Each file Sentinel scans, and anything it stops, is listed here.')}
@@ -562,10 +561,46 @@
       words: ['downloads', 'files', 'folder', 'virus', 'malware'], method: 'setDownloadProtection', hook: 'dl', on: (i) => i.downloads && i.downloads.active,
       state: (i) => (i.downloads && i.downloads.active ? `Watching ${i.downloads.folder || 'Downloads'}.` : (i.downloads && i.downloads.reason) || ''),
       said: (on, r) => (on ? 'Download protection is on.' : (r && r.reason) || 'Download protection is off.') }),
-    appSwitch({ id: 'defense-watch', group: 'protection', label: 'Defense', hint: 'Watches new programs and startup entries. A dangerous program is stopped, quarantined and its startup entries removed.',
+    appSwitch({ id: 'defense-watch', group: 'protection', label: 'Defense', hint: 'Watches new files and startup entries. A dangerous new program is moved to quarantine. What starts with Windows is only changed when you say so.',
       words: ['startup', 'quarantine', 'malware', 'program', 'virus', 'stop'], method: 'setDefense', hook: 'defense', on: (i) => i.defense && i.defense.active, off: (i) => onWindows(i.defense && i.defense.supported),
       state: (i) => (i.defense.active ? `Watching ${(i.defense.watched || []).join(', ')} and startup entries.` : i.defense.reason || ''),
       said: (on, r) => (on ? 'Defense is on.' : (r && r.reason) || 'Defense is off.') }),
+    appSwitch({ id: 'run-guard', group: 'protection', label: 'Check programs as they start', hint: 'When you open a program that did not come from Windows or a known maker, Sentinel checks it as it starts. A dangerous one is closed and put in quarantine. A suspicious one waits while Sentinel asks you. Part of Defense. It cannot stop everything, so keep Windows Security on.',
+      words: ['run', 'open', 'program', 'virus', 'malware', 'usb', 'stick', 'exe', 'block', 'stop', 'pause'], method: 'setRunGuard', hook: 'run-guard', on: (i) => i.runGuard && i.runGuard.enabled, off: (i) => onWindows(i.runGuard && i.runGuard.supported),
+      state: (i) => (!i.runGuard.enabled ? '' : i.defense && !i.defense.enabled ? 'Needs Defense, which is off.' : i.runGuard.active ? 'Watching for programs that start.' : i.runGuard.reason || ''),
+      said: (on) => (on ? 'Programs are checked as they start.' : 'Programs are no longer checked as they start.') }),
+    appSwitch({ id: 'ransom-guard', group: 'protection', label: 'Ransomware guard', hint: 'Ransomware scrambles your files and asks for money. When a program turns several of your documents or pictures into something that cannot be opened, Sentinel pauses it and asks you, whether or not anyone has heard of it before.',
+      words: ['ransomware', 'encrypt', 'locked', 'files', 'documents', 'pictures', 'decoy', 'virus', 'scramble', 'controlled folder access'], method: 'setRansomGuard', hook: 'ransom-guard', on: (i) => i.ransomGuard && i.ransomGuard.enabled, off: (i) => onWindows(i.ransomGuard && i.ransomGuard.supported),
+      state: (i) => { const r = i.ransomGuard; const now = !r.enabled ? '' : !r.active ? `${r.reason || 'Starting'}.` : `Watching ${r.folders} folder${r.folders === 1 ? '' : 's'}${r.decoys ? `, with ${r.decoys} hidden decoy${r.decoys === 1 ? '' : 's'}` : ''}.`; return !r.testing ? now : r.enabled ? `${now} Still being tested.` : 'Still being tested, so it is off until you switch it on. While it is off it watches nothing and there are no decoy files.'; },
+      said: (on) => (on ? 'Ransomware guard is on.' : 'Ransomware guard is off. Its decoy files are removed.'),
+      body: (i) => {
+        const r = i.ransomGuard;
+        const paused = (r.held || []).map((p) => `<li><span class="list__main"><b>${esc(p.name)}</b><span>Paused after it scrambled at least ${Number(p.files)} files. It does nothing while it is paused.</span></span><button class="btn btn--sm btn--gold" type="button" data-ransom="stop" data-pid="${Number(p.pid)}">Stop it</button><button class="btn btn--sm" type="button" data-ransom="allow" data-pid="${Number(p.pid)}">Let it go on</button></li>`).join('');
+        const mine = r.allowed || [];
+        return `${paused ? `<ul class="list">${paused}</ul>` : ''}
+        ${mine.length ? `<div class="set-sub"><p>You let ${esc(mine.join(', '))} change your files, so Sentinel does not pause ${mine.length === 1 ? 'it' : 'them'}.</p><button class="btn btn--sm" type="button" data-ransom-forget>Ask again</button></div>` : ''}
+        ${facts('What it looks at, the decoys, and what it cannot do', [
+          ['Only the beginning of a file that just changed.', 'In Documents, Pictures, Desktop, Downloads, Videos and Music, Sentinel looks at the first 512 bytes to see whether a photo is still a photo and a document still a document. They are forgotten at once. No file name is kept, logged or sent.'],
+          ['Hidden decoys.', 'One tiny hidden file each in Documents, Pictures and Desktop, named &ldquo;!Sentinel decoy, safe to ignore&rdquo;. Nothing you do opens it, so a program that scrambles it gives itself away. None is put in a folder that syncs, such as OneDrive. You see one only when File Explorer shows hidden files. You can delete it, and it comes back the next time Sentinel starts. Switching this off, or uninstalling Sentinel, removes them.'],
+          ['Exporting photos, syncing, unzipping, games and backups', 'do not set it off, because the files they write can still be opened. A program that locks your files because you asked it to does: Sentinel pauses it, and you let it go on.'],
+          ['Some files are lost first.', 'Sentinel has to see several files scrambled before it is sure. In our tests that was mostly 6 files, and about 100 with the fastest program. It cannot pause a program running as administrator, and slow or partial damage can get past it. Keep a backup.'],
+          ['Windows has a stricter guard of its own,', `Controlled folder access${r.windowsGuard === true ? '. It is on' : r.windowsGuard === false ? '. It is off' : ''}. It lets only programs Microsoft trusts change your documents, so it can also stop an ordinary program that few people use. You find it in Windows Security, Virus &amp; threat protection, Ransomware protection. The two work together.`]])}`;
+      },
+      bind: (row, info, ctx) => {
+        $$('[data-ransom]', row).forEach((b) => b.addEventListener('click', async () => {
+          b.disabled = true;
+          try {
+            const r = await desktop.answerRansom(b.dataset.ransom, b.dataset.pid);
+            const stop = b.dataset.ransom === 'stop';
+            toast(r.ok ? (stop ? 'Stopped.' : 'It goes on. Sentinel will not pause it again.') : r.locked ? 'Locked by a parent. Enter the PIN first.' : 'Sentinel could not do that. The program may have ended already.', r.ok ? 'success' : 'error');
+          } catch (err) { toast(desktopError(err), 'error'); }
+          ctx.refresh();
+        }));
+        const b = $('[data-ransom-forget]', row);
+        if (b) b.addEventListener('click', async () => {
+          try { await desktop.forgetRansomAllowed(); toast('Sentinel will ask about them again.', 'success'); ctx.refresh(); } catch (err) { toast(desktopError(err), 'error'); }
+        });
+      } }),
     appSwitch({ id: 'my-sites', group: 'protection', label: 'Your sites', hint: 'Sentinel knows the big brands. Here it learns yours: your bank or credit union, your school portal, your work sign-in. A link or page made to look like one of them gets a warning. Your sites are learned and kept on this computer only, and never sent anywhere.',
       words: ['bank', 'look-alike', 'lookalike', 'credit union', 'school', 'fake', 'sites', 'impersonation'], method: 'setMySites', hook: 'my-sites', on: (i) => i.mySites !== false,
       off: (i) => (i.embeddedServer ? '' : 'Available when the app uses its own scanner on this computer.'),
@@ -748,12 +783,15 @@
           <div class="field"><label for="p-last">Last name <span class="opt">(optional)</span></label><input class="input" id="p-last" name="lastName" value="${esc(u.lastName || '')}" maxlength="60"></div>
         </div>
         <div class="field"><label for="p-email">Email ${u.emailVerified ? '<span class="status is-on u-ml">Confirmed</span>' : '<span class="status is-locked u-ml">Not confirmed</span>'}</label><input class="input" id="p-email" value="${esc(u.email)}" disabled></div>
+        ${state.config.verificationAvailable && !u.emailVerified ? '<button class="btn btn--sm" type="button" data-resend>Send the confirmation link again</button>' : ''}
         <button class="btn u-mt" type="submit">Save profile</button>
       </form>`;
+    const resend = $('[data-resend]', body);
+    if (resend) resend.addEventListener('click', () => resendLink(resend));
     $('form', body).addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.target;
-      await busy($('button', f), 'Saving', async () => {
+      await busy($('[type=submit]', f), 'Saving', async () => {
         try {
           const data = await api('/account/name', { method: 'POST', body: { firstName: f.firstName.value, lastName: f.lastName.value } });
           state.me.user = data.user;
