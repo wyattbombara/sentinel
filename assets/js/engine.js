@@ -23,6 +23,8 @@ const sources = {
  * Brands scammers impersonate, with every domain each brand really owns.
  * A brand name on any other domain is treated as impersonation, so the
  * official lists need to be complete - including country and short domains.
+ * Left out on purpose, though the brand owns them: domains where customers or sellers put up pages of their own
+ * (microsoftcrmportals.com, myworkdaysite.com, ebaystores.co.uk). Listing one would vouch for a stranger's page.
  */
 
 const AMAZON_CC = ['com', 'co.uk', 'de', 'fr', 'it', 'es', 'ca', 'co.jp', 'in', 'com.au', 'com.br', 'com.mx', 'nl', 'se', 'pl', 'sg', 'ae', 'sa', 'eg', 'com.tr', 'com.be', 'cn', 'co.za'];
@@ -33,53 +35,53 @@ const cc = (name, list) => list.map((suffix) => `${name}.${suffix}`);
 
 const BRANDS = [
   // Payments and banks
-  { token: 'paypal', domains: ['paypal.com', 'paypal.me', 'paypalobjects.com', 'paypal-community.com', 'paypalhere.com', ...cc('paypal', ['co.uk', 'de', 'fr', 'it', 'es', 'nl', 'ca', 'com.au'])] },
+  { token: 'paypal', domains: ['paypal.com', 'paypal.me', 'paypalobjects.com', 'paypal-community.com', 'paypalhere.com', ...cc('paypal', ['co.uk', 'de', 'fr', 'it', 'es', 'nl', 'ca', 'com.au']), 'paypal-corp.com', 'paypal-deutschland.de', 'paypal-engineering.com', 'paypal-status.com', 'paypal.biz'] },
   { token: 'venmo', domains: ['venmo.com'] },
   { token: 'zelle', domains: ['zellepay.com', 'zelle.com'] },
   { token: 'cashapp', domains: ['cash.app', 'square.com', 'squareup.com'] },
   // A brand's own name on a generic ending (stripe.dev, dropbox.tech, spotify.design) is its developer, design or
   // engineering site. Listed one by one, and only the ones proven the brand's own (scripts/brand-proof.js, run by
   // .github/workflows/brand-proof.yml on every change here): any other stays borrowed.
-  { token: 'stripe', domains: ['stripe.com', 'stripe.network', ...cc('stripe', ['dev', 'press'])] },
-  { token: 'wise', domains: ['wise.com', 'transferwise.com'] },
+  { token: 'stripe', domains: ['stripe.com', 'stripe.network', ...cc('stripe', ['dev', 'press']), 'stripe.global', 'stripe.partners'] },
+  { token: 'wise', domains: ['wise.com', 'transferwise.com', 'wise.jobs'] },
   { token: 'revolut', domains: ['revolut.com', 'revolut.me'] },
-  { token: 'chase', domains: ['chase.com', 'chase.co.uk', 'jpmorganchase.com', 'jpmorgan.com'] },
+  { token: 'chase', domains: ['chase.com', 'chase.co.uk', 'jpmorganchase.com', 'jpmorgan.com', 'chasepaymentech.com'] },
   { token: 'wellsfargo', domains: ['wellsfargo.com', 'wf.com'] },
   { token: 'bankofamerica', domains: ['bankofamerica.com', 'bofa.com', 'ml.com'] },
   { token: 'citibank', domains: ['citi.com', 'citibank.com', 'citibankonline.com'] },
-  { token: 'capitalone', domains: ['capitalone.com'] },
+  { token: 'capitalone', domains: ['capitalone.com', 'capitalonecareers.com', 'capitaloneshopping.com'] },
   { token: 'americanexpress', domains: ['americanexpress.com', 'amex.com', 'aexp.com'] },
-  { token: 'amex', domains: ['americanexpress.com', 'amex.com', 'aexp.com'] },
+  { token: 'amex', domains: ['americanexpress.com', 'amex.com', 'aexp.com', 'amexgiftcard.com', 'amexmail.com'] },
   { token: 'usaa', domains: ['usaa.com'] },
   { token: 'truist', domains: ['truist.com'] },
   // South Africa's Absa: its sign-in pages are copied onto unrelated domains as "absa.<something>.co.za".
   // Absa Bank Kenya is the group's own bank there (found by the false-alarm gate, scripts/fpgate).
   { token: 'absa', initials: true, domains: ['absa.co.za', 'absa.africa', 'absabank.co.ke'] },
-  { token: 'santander', domains: ['santander.com', 'santander.co.uk', 'santander.es', 'santanderbank.com'] },
-  { token: 'hsbc', domains: ['hsbc.com', 'hsbc.co.uk', 'hsbc.com.hk', 'hsbc.fr', 'us.hsbc.com'] },
-  { token: 'barclays', domains: ['barclays.co.uk', 'barclays.com', 'barclaycard.co.uk', 'barclaycardus.com'] },
+  { token: 'santander', domains: ['santander.com', 'santander.co.uk', 'santander.es', 'santanderbank.com', 'farolsantander.com.br', 'gruposantander.es', 'santanderconsumerusa.com', 'santanderrio.com.ar', 'santandersmusic.com', 'santanderuniversidades.com.br', 'santanderx.com'] },
+  { token: 'hsbc', domains: ['hsbc.com', 'hsbc.co.uk', 'hsbc.com.hk', 'hsbc.fr', 'us.hsbc.com', 'hsbcnet.com', 'hsbcprivatebank.com'] },
+  { token: 'barclays', domains: ['barclays.co.uk', 'barclays.com', 'barclaycard.co.uk', 'barclaycardus.com', 'barclaysus.com'] },
   { token: 'natwest', domains: ['natwest.com'] },
-  { token: 'lloyds', domains: ['lloydsbank.com', 'lloydsbank.co.uk', 'lloydsbankinggroup.com'] },
-  { token: 'mastercard', domains: ['mastercard.com', 'mastercard.us'] },
+  { token: 'lloyds', domains: ['lloydsbank.com', 'lloydsbank.co.uk', 'lloydsbankinggroup.com', 'lloydsbank.nl'] },
+  { token: 'mastercard', domains: ['mastercard.com', 'mastercard.us', 'mastercardservices.com'] },
   { token: 'interac', domains: ['interac.ca'] },
   { token: 'mercadopago', domains: ['mercadopago.com', 'mercadopago.com.br', 'mercadopago.com.mx', 'mercadopago.com.ar'] },
 
   // Big tech and accounts
-  { token: 'apple', domains: ['apple.com', 'apple.com.cn', 'apple.news', 'icloud.com', 'me.com', 'apple.co', 'mzstatic.com'] },
+  { token: 'apple', domains: ['apple.com', 'apple.com.cn', 'apple.news', 'icloud.com', 'me.com', 'apple.co', 'mzstatic.com', 'apple-expo.com', 'cdn-apple.com'] },
   { token: 'icloud', domains: ['icloud.com', 'apple.com'] },
-  { token: 'microsoft', domains: ['microsoft.com', 'microsoftonline.com', 'microsoft365.com', 'microsoftedge.com', 'live.com', 'outlook.com', 'office.com', 'windows.com', 'windows.net', 'azure.com', 'msn.com', 'bing.com', 'xbox.com', 'sharepoint.com', 'onedrive.com', 'skype.com', 'msauth.net', 'msftauth.net', 'windowsupdate.com', 'update.microsoft.com', 'microsoftedgeinsider.com'] },
+  { token: 'microsoft', domains: ['microsoft.com', 'microsoftonline.com', 'microsoft365.com', 'microsoftedge.com', 'live.com', 'outlook.com', 'office.com', 'windows.com', 'windows.net', 'azure.com', 'msn.com', 'bing.com', 'xbox.com', 'sharepoint.com', 'onedrive.com', 'skype.com', 'msauth.net', 'msftauth.net', 'windowsupdate.com', 'update.microsoft.com', 'microsoftedgeinsider.com', 'microsoftelearning.com', 'microsoftemail.com', 'microsoftpdc.com', 'microsoftrnd.co.il', 'microsoftstore.com', 's-microsoft.com', 'xbox360.com'] },
   { token: 'outlook', domains: ['outlook.com', 'live.com', 'office.com', 'microsoft.com', 'office365.com'] },
   { token: 'office365', domains: ['office.com', 'office365.com', 'microsoft.com'] },
   { token: 'onedrive', domains: ['onedrive.com', 'live.com', 'microsoft.com', 'sharepoint.com'] },
   { token: 'sharepoint', domains: ['sharepoint.com', 'microsoft.com'] },
-  { token: 'google', domains: [...cc('google', GOOGLE_CC), 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'googlevideo.com', 'withgoogle.com', 'googlemail.com', 'goo.gl', 'g.co', 'gmail.com', 'youtube.com', 'google', ...cc('google', ['dev', 'org'])] },
+  { token: 'google', domains: [...cc('google', GOOGLE_CC), 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'googlevideo.com', 'withgoogle.com', 'googlemail.com', 'goo.gl', 'g.co', 'gmail.com', 'youtube.com', 'google', ...cc('google', ['dev', 'org']), 'google-melange.com', 'google.cc', 'google.cf', 'google.ga', 'google.info', 'google.ml', 'google.tk', 'googleadservices.com', 'googleblog.com', 'googlestore.com'] },
   { token: 'gmail', domains: ['gmail.com', 'google.com'] },
   { token: 'youtube', domains: ['youtube.com', 'youtu.be', 'ytimg.com', 'youtube-nocookie.com'] },
-  { token: 'amazon', domains: [...cc('amazon', AMAZON_CC), 'amazonaws.com', 'amazon.dev', 'a2z.com', 'amzn.to', 'media-amazon.com', 'primevideo.com', 'aboutamazon.com', 'amazonpay.com', 'amazon.jobs', 'amazon.science'] },
+  { token: 'amazon', domains: [...cc('amazon', AMAZON_CC), 'amazonaws.com', 'amazon.dev', 'a2z.com', 'amzn.to', 'media-amazon.com', 'primevideo.com', 'aboutamazon.com', 'amazonpay.com', 'amazon.jobs', 'amazon.science', 'amazon-adsystem.com', 'amazonappstoredev.com', 'amazonaws-china.com', 'amazoncareerchoice.com', 'amazonsellerservices.com', 'amazonservices.com', 'amazonwebservices.com', 'assoc-amazon.com', 'images-amazon.com'] },
   { token: 'netflix', domains: ['netflix.com', 'nflxext.com', 'nflximg.net', 'netflix.net', 'netflix.shop'] },
   { token: 'spotify', domains: ['spotify.com', 'spotify.link', 'scdn.co', 'spoti.fi', 'spotify.design'] },
   { token: 'adobe', domains: ['adobe.com', 'adobe.io', 'adobelogin.com', 'typekit.net'] },
-  { token: 'dropbox', domains: ['dropbox.com', 'dropboxmail.com', 'dropboxusercontent.com', 'db.tt', ...cc('dropbox', ['tech', 'design'])] },
+  { token: 'dropbox', domains: ['dropbox.com', 'dropboxmail.com', 'dropboxusercontent.com', 'db.tt', ...cc('dropbox', ['tech', 'design']), 'dropbox.jobs'] },
   { token: 'docusign', domains: ['docusign.com', 'docusign.net'] },
   // Link shorteners: a page named for one pretends to be a short link you can trust to forward you.
   { token: 'tinyurl', domains: ['tinyurl.com'] },
@@ -89,8 +91,8 @@ const BRANDS = [
   // are games with big fan scenes (Minecraft, Fortnite, Twitch): minecraft.wiki and the like are not imitations.
   { token: 'navyfederal', domains: ['navyfederal.org'] },
   { token: 'monzo', domains: ['monzo.com'] },
-  { token: 'desjardins', domains: ['desjardins.com'] },
-  { token: 'scotiabank', domains: ['scotiabank.com', 'scotiabank.ca'] },
+  { token: 'desjardins', domains: ['desjardins.com', 'desjardinsassurancevie.com'] },
+  { token: 'scotiabank', domains: ['scotiabank.com', 'scotiabank.ca', 'scotiabankcolpatria.com'] },
   { token: 'tdbank', domains: ['td.com', 'tdbank.com', 'tdameritrade.com'] },
   { token: 'commbank', domains: ['commbank.com.au', 'netbank.com.au'] },
   { token: 'westpac', domains: ['westpac.com.au', 'westpac.co.nz'] },
@@ -98,9 +100,11 @@ const BRANDS = [
   { token: 'etrade', domains: ['etrade.com', 'morganstanley.com'] },
   { token: 'laposte', domains: ['laposte.fr', 'laposte.net', 'labanquepostale.fr'] },
   { token: 'correos', domains: ['correos.es', 'correos.com'] },
-  { token: 'postnl', domains: ['postnl.nl', 'postnl.com'] },
+  // Argentina's post, not Spain's Correos: its certificate names Correo Oficial de la Republica Argentina S.A.
+  { token: 'correoargentino', domains: ['correoargentino.com.ar'] },
+  { token: 'postnl', domains: ['postnl.nl', 'postnl.com', 'postnl.post'] },
   { token: 'aramex', domains: ['aramex.com'] },
-  { token: 'disney', domains: ['disney.com', 'disneyplus.com', 'go.com', 'disneystore.com', 'disney.co.uk', 'disneyplus.co.uk'] },
+  { token: 'disney', domains: ['disney.com', 'disneyplus.com', 'go.com', 'disneystore.com', 'disney.co.uk', 'disneyplus.co.uk', 'disney-studio.jp', 'disney100exhibit.com', 'disneycareers.com', 'disneygiftcard.com', 'disneylandparis-news.com', 'disneynow.com', 'disneystore.fr', 'shopdisney.com', 'shopdisney.fr'] },
   { token: 'disneyplus', domains: ['disneyplus.com', 'disney.com'] },
   { token: 'hulu', domains: ['hulu.com'] },
   { token: 'hbomax', domains: ['hbomax.com', 'max.com', 'hbo.com'] },
@@ -118,7 +122,7 @@ const BRANDS = [
   { token: 'dashlane', domains: ['dashlane.com'] },
   { token: 'nordpass', domains: ['nordpass.com'] },
   { token: 'tesla', domains: ['tesla.com', 'teslamotors.com'] },
-  { token: 'nike', domains: ['nike.com', 'nike.net', 'swoosh.com'] },
+  { token: 'nike', domains: ['nike.com', 'nike.net', 'swoosh.com', 'nikeinc.com'] },
   { token: 'rayban', domains: ['ray-ban.com', 'rayban.com', 'luxottica.com'] },
   { token: 'oakley', domains: ['oakley.com'] },
   { token: 'adidas', domains: ['adidas.com', 'adidas.co.uk', 'adidas.de'] },
@@ -132,31 +136,31 @@ const BRANDS = [
   { token: 'deepseek', domains: ['deepseek.com'] },
 
   // Social
-  { token: 'facebook', domains: ['facebook.com', 'fb.com', 'fb.me', 'fbcdn.net', 'messenger.com', 'meta.com', 'facebook.net', 'facebookmail.com', 'facebook.design'] },
-  { token: 'instagram', domains: ['instagram.com', 'cdninstagram.com', 'ig.me'] },
+  { token: 'facebook', domains: ['facebook.com', 'fb.com', 'fb.me', 'fbcdn.net', 'messenger.com', 'meta.com', 'facebook.net', 'facebookmail.com', 'facebook.design', 'facebooks.com'] },
+  { token: 'instagram', domains: ['instagram.com', 'cdninstagram.com', 'ig.me', 'instagram-engineering.com', 'instagram-press.com'] },
   { token: 'whatsapp', domains: ['whatsapp.com', 'whatsapp.net', 'wa.me'] },
   { token: 'linkedin', domains: ['linkedin.com', 'lnkd.in', 'licdn.com'] },
-  { token: 'tiktok', domains: ['tiktok.com', 'tiktokcdn.com', 'tiktokv.com'] },
+  { token: 'tiktok', domains: ['tiktok.com', 'tiktokcdn.com', 'tiktokv.com', 'tiktokglobalshop.com', 'tiktokshop.com'] },
   { token: 'discord', domains: ['discord.com', 'discord.gg', 'discordapp.com', 'discord.media', 'discordapp.net'] },
   // telegra.ph is Telegram's own publishing site; like t.me, its pages are written by users (see PATH_HOSTING).
   { token: 'telegram', domains: ['telegram.org', 't.me', 'telegram.me', 'telegra.ph'] },
   { token: 'snapchat', domains: ['snapchat.com', 'snap.com'] },
 
   // Shopping and delivery
-  { token: 'ebay', domains: cc('ebay', EBAY_CC).concat(['ebayimg.com', 'ebaystatic.com']) },
-  { token: 'walmart', domains: ['walmart.com', 'walmart.ca', 'walmartimages.com'] },
+  { token: 'ebay', domains: cc('ebay', EBAY_CC).concat(['ebayimg.com', 'ebaystatic.com', 'ebayinc.com']) },
+  { token: 'walmart', domains: ['walmart.com', 'walmart.ca', 'walmartimages.com', 'walmartmoneycard.com', 'walmartstores.com'] },
   { token: 'shopify', domains: ['shopify.com', 'myshopify.com', 'shopifycdn.com', 'shopify.engineering'] },
   { token: 'shopee', domains: ['shopee.com', 'shopee.co.id', 'shopee.com.my', 'shopee.sg', 'shopee.ph', 'shopee.vn', 'shopee.co.th', 'shopee.tw', 'shopee.com.br'] },
-  { token: 'aliexpress', domains: ['aliexpress.com', 'aliexpress.us', 'alicdn.com'] },
+  { token: 'aliexpress', domains: ['aliexpress.com', 'aliexpress.us', 'alicdn.com', 'aliexpress-media.com'] },
   { token: 'temu', domains: ['temu.com'] },
   { token: 'shein', domains: ['shein.com', 'shein.co.uk', 'sheingroup.com'] },
-  { token: 'bestbuy', domains: ['bestbuy.com', 'bestbuy.ca', 'geeksquad.com'] },
+  { token: 'bestbuy', domains: ['bestbuy.com', 'bestbuy.ca', 'geeksquad.com', 'bestbuy-jobs.com'] },
   { token: 'geeksquad', domains: ['geeksquad.com', 'bestbuy.com'] },
   { token: 'ticketmaster', domains: ['ticketmaster.com', 'ticketmaster.co.uk', 'ticketmaster.ca', 'ticketmaster.com.au', 'livenation.com'] },
   // Antivirus names: the "your subscription renewed, call for a refund" scam.
   { token: 'norton', domains: ['norton.com', 'nortonlifelock.com', 'gen.digital'] },
-  { token: 'mcafee', domains: ['mcafee.com'] },
-  { token: 'cloudflare', domains: ['cloudflare.com', 'cloudflare.net', 'cloudflareinsights.com', 'one.one.one.one'] },
+  { token: 'mcafee', domains: ['mcafee.com', 'mcafeehelp.com', 'mcafeesecure.com', 'mcafeesecurity.com'] },
+  { token: 'cloudflare', domains: ['cloudflare.com', 'cloudflare.net', 'cloudflareinsights.com', 'one.one.one.one', 'cloudflare-dns.com'] },
   { token: 'costco', domains: ['costco.com', 'costco.ca', 'costco.co.uk'] },
   // DPD's parcel-fee pages ("mydpd.<letters>.top/track-ch") are among the commonest delivery lures in Europe.
   { token: 'dpd', initials: true, domains: ['dpd.com', 'dpdgroup.com', 'dpd.co.uk', 'dpdlocal.co.uk', 'dpd.de', 'dpd.fr', 'dpd.nl', 'dpd.be', 'dpd.ch', 'dpd.at', 'dpd.ie', 'dpd.cz', 'dpd.sk', 'dpd.com.pl', 'dpd.pt', 'dpd.ro', 'dpd.hu', 'dpd.hr', 'dpd.si', 'dpd.lt', 'dpd.lv', 'dpd.ee'] },
@@ -173,7 +177,7 @@ const BRANDS = [
   { token: 'fastrak', domains: ['bayareafastrak.org', 'fastrak.org'] },
   { token: 'peachpass', domains: ['peachpass.com', 'peachpassgo.com'] },
   { token: 'ezpass', domains: ['e-zpassiag.com', 'e-zpassny.com', 'ezpassnj.com', 'ezpassva.com', 'ezpassmd.com', 'ezpassde.com', 'ezpassma.com', 'ezpassoh.com', 'ezpass.com'] },
-  { token: 'ups', domains: ['ups.com'] },
+  { token: 'ups', domains: ['ups.com', 'theupsstore.com'] },
   { token: 'royalmail', domains: ['royalmail.com', 'royalmailgroup.com'] },
   { token: 'evri', domains: ['evri.com'] },
   { token: 'canadapost', domains: ['canadapost-postescanada.ca', 'canadapost.ca'] },
@@ -213,7 +217,7 @@ const BRANDS = [
   { token: 'tokenim', domains: ['token.im'] },
   { token: 'epicgames', domains: ['epicgames.com', 'unrealengine.com'] },
   { token: 'playstation', domains: ['playstation.com', 'playstation.net', 'sonyentertainmentnetwork.com'] },
-  { token: 'nintendo', domains: ['nintendo.com', 'nintendo.net', 'nintendo.co.jp', 'nintendo.co.uk'] },
+  { token: 'nintendo', domains: ['nintendo.com', 'nintendo.net', 'nintendo.co.jp', 'nintendo.co.uk', 'nintendo-europe.com', 'nintendowifi.com'] },
 
   // Government and tax
   { token: 'irs', domains: ['irs.gov'] },
@@ -222,8 +226,8 @@ const BRANDS = [
 
   // Asia and enterprise sign-in: today's phishing feeds are full of them (naver.<something>.ltd, rakutenid.<...>)
   { token: 'naver', domains: ['naver.com', 'naver.net', 'navercorp.com'] },
-  { token: 'kakao', domains: ['kakao.com', 'kakaocorp.com', 'daum.net', 'kakaobank.com'] },
-  { token: 'rakuten', domains: ['rakuten.co.jp', 'rakuten.com', 'rakuten.ne.jp', 'rakuten-card.co.jp', 'rakuten-bank.co.jp', 'rakuten-sec.co.jp', 'rakuten.fr', 'rakuten.de', 'rakuten.tv', 'rakuten.today'] },
+  { token: 'kakao', domains: ['kakao.com', 'kakaocorp.com', 'daum.net', 'kakaobank.com', 'kakaopay.com'] },
+  { token: 'rakuten', domains: ['rakuten.co.jp', 'rakuten.com', 'rakuten.ne.jp', 'rakuten-card.co.jp', 'rakuten-bank.co.jp', 'rakuten-sec.co.jp', 'rakuten.fr', 'rakuten.de', 'rakuten.tv', 'rakuten.today', 'rakuten-bank.com.tw', 'rakuten-life.co.jp', 'rakuten-wallet.co.jp'] },
   // Web hosting and email accounts: "verify-networksolutions.<ending>/appsuite" copies its webmail sign-in.
   { token: 'networksolutions', domains: ['networksolutions.com'] },
   { token: 'okta', domains: ['okta.com', 'oktacdn.com', 'okta-emea.com', 'oktapreview.com', 'okta.dev'] },
@@ -234,10 +238,10 @@ const BRANDS = [
   { token: 'netease', domains: ['netease.com', '163.com', '126.com', 'yeah.net'] },
   { token: 'dingtalk', domains: ['dingtalk.com'] },
   { token: 'wechat', domains: ['wechat.com', 'qq.com', 'weixin.qq.com'] },
-  { token: 'yahoo', domains: ['yahoo.com', 'yahoo.co.jp', 'yahoo.net', 'yimg.com', 'yahoo.co.uk', 'ymail.com'] },
-  { token: 'docomo', domains: ['docomo.ne.jp', 'nttdocomo.co.jp', 'docomo.jp'] },
+  { token: 'yahoo', domains: ['yahoo.com', 'yahoo.co.jp', 'yahoo.net', 'yimg.com', 'yahoo.co.uk', 'ymail.com', 'yahoo.org', 'yahooinc.com', 'yahoomail.com'] },
+  { token: 'docomo', domains: ['docomo.ne.jp', 'nttdocomo.co.jp', 'docomo.jp', 'docomo-rugby.jp'] },
   { token: 'mercari', domains: ['mercari.com', 'mercari.jp', 'merpay.com'] },
-  { token: 'autoscout24', domains: cc('autoscout24', ['com', 'de', 'be', 'it', 'fr', 'nl', 'at', 'ch', 'es', 'lu', 'pl', 'se', 'ro', 'bg', 'hr', 'cz', 'hu', 'ru', 'com.tr', 'ua']) },
+  { token: 'autoscout24', domains: cc('autoscout24', ['com', 'de', 'be', 'it', 'fr', 'nl', 'at', 'ch', 'es', 'lu', 'pl', 'se', 'ro', 'bg', 'hr', 'cz', 'hu', 'ru', 'com.tr', 'ua', 'eu']) },
   { token: 'axisbank', domains: ['axisbank.com', 'axisbank.co.in', 'axis.bank.in'] }
 
 ];
@@ -1354,7 +1358,7 @@ const CLAIM_WORDS = new Set(['log', 'in', 'login', 'logon', 'sign', 'signin', 'o
   'center', 'centre', 'customer', 'service', 'online', 'now', 'continue', 'with', 'www', 'com']);
 
 module.exports = {
-  analyze, typedUrl, urlKey, deskin, levenshtein, entropy, hostWords, nameTokens, brandInfo, isUserContent, isRealWords, isWellKnown,
+  analyze, typedUrl, urlKey, deskin, levenshtein, entropy, hostWords, nameTokens, brandInfo, isUserContent, isRealWords, ordinaryWords, isWellKnown,
   decodeLabel, shownHost, skeleton, scriptsOf, popularSites, unwrapLink, shownVersusReal
 };
 
@@ -1660,7 +1664,7 @@ module.exports = { LINK_CHECKS, aboutPage, forwarded, linkSignal };
  */
 const L = require('./lists');
 const config = require('../../config');
-const { analyze, entropy, hostWords, levenshtein, isRealWords, isUserContent, decodeLabel, scriptsOf, shownVersusReal } = require('./url');
+const { analyze, entropy, hostWords, levenshtein, isRealWords, ordinaryWords, isUserContent, decodeLabel, scriptsOf, shownVersusReal } = require('./url');
 const { LINK_CHECKS, aboutPage, forwarded } = require('./link-checks');
 // Words that make an address look trustworthy, long enough that one letter off is never an ordinary word (U54).
 const TRUST_WORDS = ['support', 'account', 'security', 'service', 'billing', 'customer', 'recovery', 'password', 'verification', 'helpdesk'];
@@ -1719,6 +1723,111 @@ const POPULAR_COPY = 36;
 const INITIALS_BAIT = new Set([...CREDENTIAL_WORDS, ...TRUST_WORDS, ...MONEY_WORDS, ...CRYPTO_WORDS, ...L.DELIVERY_WORDS, 'fee', 'fees', 'pay', 'payment', 'track', 'my', 'official', 'app']);
 const initialsOnly = (brand, p) => brand.initials && !L.RISKY_TLDS[p.suffix.split('.').pop()] && !p.hosting
   && ![...hostWords(p.host)].some((w) => INITIALS_BAIT.has(w));
+
+// Brands whose name was in everyday use first and still is: a word, a place or a surname that businesses with no tie to
+// the brand take for themselves (a steam railway, the city of Santander, a Norton family firm). Read by hand, and left
+// out when in doubt. Not here, though they are words too: names that today nearly always mean the company (amazon,
+// telegram, discord, adobe, tesla, kraken, nike, outlook, workday, laposte, correos), and crypto wallets (ledger,
+// phantom, exodus, uphold).
+const EVERYDAY_BRANDS = new Set(['apple', 'blockchain', 'chase', 'desjardins', 'medicare', 'norton', 'oakley', 'robinhood', 'santander',
+  'steam', 'stripe', 'wise', 'zoom']);
+// Beside such a name, words that ask for a sign-in or money, or that name what the brand's own service hands out.
+const LEANS_ON_BRAND = [...CREDENTIAL_WORDS, ...TRUST_WORDS, ...MONEY_WORDS, ...CRYPTO_WORDS, ...SHOP_WORDS, ...L.TECH_SUPPORT_WORDS,
+  'authenticat', 'verif', 'authoriz', 'credential', 'passcode', 'code', 'token', 'access', 'member', 'client', 'activat', 'renew',
+  'pay', 'payment', 'bill', 'cash', 'money', 'credit', 'debit', 'card', 'loan', 'fund', 'transfer', 'deposit', 'withdraw', 'finance', 'financial', 'invest', 'trade', 'trading', 'exchange', 'coin',
+  'download', 'install', 'setup', 'meeting', 'invite', 'join', 'find', 'locate', 'device', 'repair', 'phone', 'help', 'care', 'team', 'app', 'official', 'store', 'shop', 'mail', 'cloud', 'center', 'centre',
+  // The same in Spanish, Portuguese, French, Italian and German: half of these names are a Spanish or French word.
+  'pago', 'pagament', 'paiement', 'zahlung', 'cuenta', 'conta', 'compte', 'konto', 'acces', 'acceso', 'acesso', 'clave', 'segur', 'sicher', 'verific', 'banco', 'banca', 'banque',
+  'tarjeta', 'cartao', 'carte', 'factura', 'fatura', 'soporte', 'suporte', 'ayuda', 'ajuda', 'multa', 'envio', 'colis', 'paquete', 'suivi', 'livraison', 'aduana', 'correo'];
+// Inside a longer run of letters only the longer ones count ("hr" is in "chrome"), and "pay" and "app" at either end
+// of it; as a word of their own, all do.
+const leans = (text) => String(text).toLowerCase().split(/[^a-z]+/).some((w) => w && (/^(pay|app)|(pay|app)s?$/.test(w) || LEANS_ON_BRAND.some((b) => w === b || (b.length >= 4 && w.includes(b)))));
+// Companies that hold or move people's money.
+const MONEY_BRANDS = new Set(['paypal', 'venmo', 'zelle', 'cashapp', 'stripe', 'wise', 'revolut', 'chase', 'wellsfargo', 'bankofamerica', 'citibank',
+  'capitalone', 'americanexpress', 'amex', 'usaa', 'truist', 'absa', 'santander', 'hsbc', 'barclays', 'natwest', 'lloyds', 'mastercard', 'interac',
+  'mercadopago', 'navyfederal', 'monzo', 'desjardins', 'scotiabank', 'tdbank', 'commbank', 'westpac', 'schwab', 'etrade', 'axisbank']);
+// Joined to one of those names, the words for money on its way to or from you, or for getting in and calling: what only
+// the company itself does. Not words for a subject or a product ("money", "credit", "loan", "finance", "settlement"):
+// guides, lenders and law firms are named that way.
+const MOVES_MONEY = ['payment', 'payout', 'transfer', 'deposit', 'withdraw', 'cashout', 'checkout', 'remittance', 'signon', 'passcode', 'hotline'];
+// An everyday word counts only in front ("wisepayouts"): behind, it is the word ("paymentwise", as in "moneywise").
+const movesMoney = (token, before, after) => MONEY_BRANDS.has(token)
+  && MOVES_MONEY.some((w) => after.includes(w) || (before.includes(w) && !EVERYDAY_BRANDS.has(token)));
+// In front of a brand and too short to belong to another word: one letter, which is how copies are made ("splaystation"),
+// or two that are read as a word, a country or a prefix ("atonedrive" is "at OneDrive", "defacebook").
+const SHORT_FRONT = /^([a-z]|ad|an|at|be|by|ca|co|de|do|eu|go|hi|id|in|is|it|me|my|no|of|on|or|re|so|to|tv|uk|un|up|us|we)$/;
+
+/**
+ * Is the brand at `at` in this run of letters only the place where two words meet? One word of four letters or more
+ * begins before it and ends inside it, the next begins there and reaches its end, and what is left on both sides is
+ * words too. One meeting place, not two: enough short words in a row can spell any brand ("chin", "stag", "rams").
+ */
+function madeByJoin(flat, at, token) {
+  const words = ordinaryWords();
+  const end = at + token.length;
+  const rest = (s) => !s || isRealWords(s);
+  for (let cut = at + 1; cut < end; cut++) {
+    let left = false;
+    for (let i = 0; i < at && !left; i++) left = cut - i >= 4 && words.has(flat.slice(i, cut)) && rest(flat.slice(0, i));
+    if (!left) continue;
+    for (let j = Math.max(end, cut + 4); j <= flat.length; j++) if (words.has(flat.slice(cut, j)) && rest(flat.slice(j))) return true;
+  }
+  return false;
+}
+
+/**
+ * Is the brand only a part of one longer ordinary word ("purchase", "pinstripe", "interactive"), with nothing but words
+ * around it? The plural is not such a word: "stripes" is how a copy is written too. Never with a second brand in the
+ * name: only one brand is judged, and the other may be the borrowed one.
+ */
+function insideWord(flat, token) {
+  const words = ordinaryWords();
+  const at = flat.indexOf(token);
+  if (at < 0 || flat.indexOf(token, at + 1) >= 0) return false;
+  if (L.PROTECTED_BRANDS.some((b) => b.token !== token && b.token.length >= 4 && flat.includes(b.token))) return false;
+  const rest = (s) => !s || isRealWords(s);
+  for (let i = 0; i <= at; i++) {
+    for (let j = at + token.length; j <= flat.length; j++) {
+      const w = flat.slice(i, j);
+      if (w !== token && w !== `${token}s` && words.has(w) && rest(flat.slice(0, i)) && rest(flat.slice(j))) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Why a brand's name in this domain may be no brand at all, or null. Such a name is a note while nothing else in the
+ * scan speaks against the address (runChecklist decides, once every other check has answered); beside any second sign
+ * it is the borrowed name it always was.
+ */
+function otherReading(brand, p) {
+  const token = brand.token;
+  const sld = p.sld.toLowerCase();
+  if (!/^[a-z-]+$/.test(sld) || p.hosting || leans(`${p.subdomains.join('.')}/${p.path}${p.query}`)) return null;
+  // A second brand's name in it: then it is about the brands.
+  const flat = sld.replace(/-/g, '');
+  const at = flat.indexOf(token);
+  if (at < 0) return null;
+  const before = flat.slice(0, at);
+  const after = flat.slice(at + token.length);
+  if (L.PROTECTED_BRANDS.some((b) => b.token !== token && b.token.length >= 4 && [before, after].some((s) => s.includes(b.token)))) return null;
+  if ([before, after, p.suffix].some(leans)) return null;
+
+  // Made by accident where two words meet ("stonedrive" is stone and drive): the name reads as ordinary words, and
+  // the brand starts in the middle of one. Never when it starts the name or stands behind a hyphen or a word of its
+  // own, where a person reads the brand first ("myonedrive", "facebooksmarket").
+  const startsPart = sld.split('-').reduce((o, part) => ({ n: o.n + part.length, hit: o.hit || o.n === at }), { n: 0, hit: false }).hit;
+  if (!startsPart && !SHORT_FRONT.test(before) && !isRealWords(before) && isRealWords(sld) && madeByJoin(flat, at, token)) {
+    return `The letters of "${token}" only meet across the ordinary words of ${sld}: a different name unless other signs say otherwise`;
+  }
+  // An everyday word, place or surname. What stands beside it has to read as a word in some language: one or two
+  // letters or a string of consonants is how copies are numbered ("appleuk", "steamxq"), and so are hyphens.
+  const wordy = (s) => !s || (s.length >= 3 && /[aeiouy]/.test(s) && !/[bcdfghjklmnpqrstvwxz]{5}/.test(s));
+  if (EVERYDAY_BRANDS.has(token) && !sld.includes('-') && wordy(before) && wordy(after)) {
+    return `"${token}" is also an everyday word or name: ${p.registrable} may be a different name unless other signs say otherwise`;
+  }
+  return null;
+}
 
 /** A domain that is one plain name: no hyphens, no digits, nothing in front of it. */
 // A number standing as its own word before or after ordinary words (1password, 23andme, hotel24): a name, not a
@@ -1976,13 +2085,18 @@ const URL_CHECKS = [
       const sld = p.sld.toLowerCase();
       const rest = sld.startsWith(token) ? sld.slice(token.length) : sld.endsWith(token) ? sld.slice(0, -token.length) : '';
       const bait = new Set([...CREDENTIAL_WORDS, ...TRUST_WORDS, ...MONEY_WORDS, ...CRYPTO_WORDS, ...SHOP_WORDS, 'help', 'care', 'team', 'app', 'apps', 'pay', 'card', 'cards', 'wallet', 'mail', 'alert', 'alerts', 'official', 'store', 'shop', 'id', 'web', 'net', 'my', 'get', 'go', 'resolution', 'dispute', 'disputes', 'case', 'claim', 'claims', 'limited', 'restore', 'unlock', 'review']);
+      if (/^[a-z]+$/.test(sld) && insideWord(sld, token)) return warn(12, `"${token}" is only a part of a longer word in ${sld}: a different name unless other signs say otherwise`);
       // Bait anywhere in what is joined on ("centersupport", "centerverify"), not only as the whole of it.
-      const baited = [...bait].some((w) => w.length >= 4 && rest.includes(w));
+      const moves = movesMoney(token, sld.startsWith(token) ? '' : rest, sld.startsWith(token) ? rest : '');
+      const baited = moves || [...bait].some((w) => w.length >= 4 && rest.includes(w));
       if (rest.length >= 4 && !/[-\d]/.test(sld) && isRealWords(rest) && !baited && !bait.has(rest) && !bait.has(rest.replace(/s$/, ''))) return warn(12, `${sld} is "${token}" joined to the ordinary word "${rest}": a different name unless other signs say otherwise`);
       // A place named for its sponsor ("wellsfargocenterphilly", the arena): the brand, a venue word, maybe a city.
       const venue = /^(center|centre|arena|field|stadium|park|amphitheater|amphitheatre|theater|theatre|pavilion|dome|garden|gardens)/.exec(rest);
       if (venue && !/[-\d]/.test(sld) && !baited) return warn(12, `${sld} is a place named for ${token} (the ${venue[1]}): a different name unless other signs say otherwise`);
-      return fail(38, `Uses "${token}" but is not ${brand.inDomain.domains[0]}`);
+      const borrowed = fail(38, `Uses "${token}" but is not ${brand.inDomain.domains[0]}`);
+      const other = moves ? null : otherReading(brand.inDomain, p);
+      // 20 points: enough to read "Nothing conclusive", never "No scam signs", and below the line of a warning mark.
+      return other ? { ...borrowed, alone: warn(20, other) } : borrowed;
     } },
 
   { id: 'U23', group: 'Impersonation', threat: 'scam', title: 'No brand name planted in a subdomain',
@@ -2350,6 +2464,9 @@ const KNOWLEDGE_CHECKS = [
       const LURE = ['support', 'soporte', 'suporte', 'suport', 'service', 'servicio', 'secure', 'security', 'seguro', 'login', 'signin', 'verify', 'verif', 'account',
         'cuenta', 'conta', 'cloud', 'mapa', 'maps', 'map', 'find', 'fmi', 'locate', 'wallet', 'pay', 'bank', 'update', 'help', 'ayuda', 'center', 'centre',
         'online', 'id', 'app', 'care', 'team', 'alert', 'billing', 'recover', 'unlock'];
+      // Behind a payment or bank name, the money words too ("mystripepayouts"). Not after a single letter, which with
+      // an everyday word is a name of its own ("ewise").
+      const MONEY_LURE = [...LURE, ...MOVES_MONEY.flatMap((w) => [w, `${w}s`]), 'desk', 'portal'];
       const FILLER = ['www', 'ww', 'my', 'the', 'get', 'go', 'e', 'i'];
       const madeOf = (text, words) => {
         if (!text) return true;
@@ -2364,7 +2481,7 @@ const KNOWLEDGE_CHECKS = [
           const before = part.slice(0, at);
           const after = part.slice(at + t.length);
           if (!before && !after) continue;
-          if (madeOf(before, FILLER) && after && madeOf(after, LURE)) return fail(38, `"${t}" glued to "${after}": the name is borrowed; the real site is ${b.domains[0]}`);
+          if (madeOf(before, FILLER) && after && madeOf(after, before.length !== 1 && movesMoney(t, '', after) ? MONEY_LURE : LURE)) return fail(38, `"${t}" glued to "${after}": the name is borrowed; the real site is ${b.domains[0]}`);
           if (before && madeOf(before, LURE) && !after) return fail(38, `"${t}" glued to "${before}": the name is borrowed; the real site is ${b.domains[0]}`);
         }
       }
@@ -3103,6 +3220,14 @@ function runChecklist(ctx) {
       out = skip('Check could not run');
     }
     results.push({ id: check.id, group: check.group, threat: check.threat, title: check.title, research: Boolean(check.research), ...out });
+  }
+  // A finding that is only a note while it stands alone (U22, otherReading): any other check with points against the
+  // address, of any kind, and it keeps its full weight. U24's own note ("spelled like the brand, but an ordinary word")
+  // is the same brand read the same way, not a second sign.
+  for (const r of results.filter((x) => x.alone)) {
+    const { alone } = r;
+    delete r.alone;
+    if (!results.some((x) => x !== r && x.points > 0 && !(x.id === 'U24' && x.status === 'warn'))) Object.assign(r, alone);
   }
   return results;
 }
