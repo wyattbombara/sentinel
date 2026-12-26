@@ -1,21 +1,26 @@
-<!-- built-from -->
-> **This repository holds build output.** The site is generated from
-> [zzilinct/Sentinel](https://github.com/zzilinct/Sentinel) (`web/`) by
-> `scripts/publish-site.js`. Edit the source there; changes made here are
-> overwritten on the next publish.
+# This website has moved
 
-# Sentinel website
+Sentinel's website is <https://zzilinct.github.io/Sentinel/>. Its source, and everything else, is in
+[zzilinct/Sentinel](https://github.com/zzilinct/Sentinel).
 
-Static product preview. There is currently no API, account service, payment integration or downloadable extension in this repository.
+The pages here only send visitors on: each one, and the 404 page, opens the same page at the new address with its
+query and its `#` part. Without JavaScript the page moves on by itself, without them, and shows a plain link. The
+website this repository used to hold is in its history, and in the branch `archive/website` of the main repository.
+Do not delete this repository: old links would stop working.
 
-To preview locally, run `python -m http.server 8765 --bind 127.0.0.1` from this directory, then open `http://127.0.0.1:8765/index.html`.
+## How these files get here
 
-Run the dependency-free regression checks with `node --test tests/site.test.cjs` (Node 18 or later).
+They are kept in `deploy/old-site/` of the main repository. To push them, replace everything in this repository except
+`.github/` with that folder's contents. Its own workflow (`.github/workflows/static.yml`) serves whatever is pushed to
+`main`, so it needs no change:
 
-The original supplied logo is `assets/img/sentinel.png`. Navigation, browser icons, the manifest and every threat illustration use it. `assets/js/masks.js` adds severity cues: a normal yellow shield, angular orange details, and red horns. These variants are shared by the marketing demos, threat cards and dashboard verdicts.
+```bash
+git clone https://github.com/wyattbombara/sentinel old-site
+git -C old-site rm -rq --ignore-unmatch -- . ':!.github'
+cp -r Sentinel/deploy/old-site/. old-site/
+git -C old-site add -A
+git -C old-site commit -m "The website moved to zzilinct.github.io/Sentinel"
+git -C old-site push origin main
+```
 
-`assets/js/config.js` keeps online features disabled until a backend is implemented. See [SERVER-REPORT.md](SERVER-REPORT.md) for the existing API expectations and outstanding work. Keep this disabled until the API is ready; toggling it does not create a backend.
-
-Pricing: Free $0, Pro $15/month, Max $40/month, Ultimate $100/month. Ultimate includes every Max feature, uncapped live scanning hours, 500 researched link scans per week and 500 virus/malware scans per week. These are planned offerings, not enforced subscriptions.
-
-For a future extension release, publish a ZIP in `downloads/`, then set `available`, `version` and a site-relative `download` URL in `downloads/latest.json`. The page only enables downloading after the archive responds successfully and is not an HTML fallback page.
+To go back, `git -C old-site revert --no-edit HEAD` and push.
